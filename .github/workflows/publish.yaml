@@ -1,0 +1,100 @@
+name: Build and publish
+
+# Rebuilds Jellyfin for Kodi from upstream master with patches/jellyfin-kodi
+# applied, and publishes the Kodi repository to GitHub Pages. A patch that no
+# longer applies fails the run (and GitHub mails the failure); nothing ships.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Fetch upstream jellyfin-kodi
+        run: git clone --quiet https://github.com/jellyfin/jellyfin-kodi.git upstream
+
+      - name: Apply patches
+        working-directory: upstream
+        run: |
+          git config user.name "kodi-repo CI"
+          git config user.email "kodi-repo-ci@users.noreply.github.com"
+          echo "UPSTREAM_COUNT=$(git rev-list --count HEAD)" >> "$GITHUB_ENV"
+          echo "UPSTREAM_SHA=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+          git am --3way ../patches/jellyfin-kodi/*.patch
+
+      - name: Set up Python
+        uses: actions/setup-python@v7.0.0
+        with:
+          # Kodi 21 ships Python 3.11
+          python-version: "3.11"
+
+      - name: Test
+        working-directory: upstream
+        run: |
+          python -m pip install --quiet -r requirements-test.txt pyyaml
+          python -m pytest -q
+
+      - name: Set fork version
+        working-directory: upstream
+        # <upstream version>.<upstream commit count>.<patch revision>: rises with
+        # every upstream commit and every REVISION bump, and stays above the
+        # official build of the same upstream version.
+        run: |
+          python - <<'EOF'
+          import os, yaml
+          with open("release.yaml") as f:
+              config = yaml.safe_load(f)
+          rev = open("../patches/jellyfin-kodi/REVISION").read().strip()
+          version = f"{config['version']}.{os.environ['UPSTREAM_COUNT']}.{rev}"
+          config["version"] = version
+          config["changelog"] = (
+              f"Kiwinode build of upstream {os.environ['UPSTREAM_SHA']} with "
+              "patches from https://github.com/Squixx/kodi-repo\n\n" + config["changelog"]
+          )
+          with open("release.yaml", "w") as f:
+              yaml.safe_dump(config, f, sort_keys=False, allow_unicode=True)
+          print(version)
+          EOF
+
+      - name: Build addon
+        working-directory: upstream
+        run: |
+          mkdir -p ../dist
+          python build.py --version py3 --target ../dist
+
+      - name: Assemble repository
+        run: python scripts/build_repo.py site repository.kiwinode dist/plugin.video.jellyfin+py3.zip
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5.0.1

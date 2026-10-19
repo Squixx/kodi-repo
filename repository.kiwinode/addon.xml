@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="repository.kiwinode" name="Kiwinode repository" version="1.0.0" provider-name="Squixx">
+  <requires>
+    <import addon="xbmc.addon" version="12.0.0"/>
+  </requires>
+  <extension point="xbmc.addon.repository" name="Kiwinode repository">
+    <dir>
+      <info compressed="false">https://squixx.github.io/kodi-repo/addons.xml</info>
+      <checksum>https://squixx.github.io/kodi-repo/addons.xml.md5</checksum>
+      <datadir zip="true">https://squixx.github.io/kodi-repo/</datadir>
+      <hashes>sha256</hashes>
+    </dir>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">Patched builds of Jellyfin for Kodi</summary>
+    <description lang="en_GB">Jellyfin for Kodi built from upstream master with a small set of library sync fixes applied. Source: https://github.com/Squixx/kodi-repo</description>
+    <platform>all</platform>
+    <license>GPL-3.0-only</license>
+    <source>https://github.com/Squixx/kodi-repo</source>
+    <assets>
+      <icon>icon.png</icon>
+    </assets>
+  </extension>
+</addon>
