@@ -7,6 +7,10 @@ Every day (and on every push) CI clones upstream `master`, applies the patches i
 the addon and publishes the repository to <https://squixx.github.io/kodi-repo/>. If a
 patch stops applying the run fails and nothing is published.
 
+GitHub switches off scheduled workflows after 60 days without a commit. The
+`keepalive` job pushes an empty commit once the repository has been quiet for 50
+days, so the daily build keeps running.
+
 ## Patches
 
 | Patch | Why |
