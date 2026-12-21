@@ -12,6 +12,10 @@ patch stops applying the run fails and nothing is published.
 | Patch | Why |
 |---|---|
 | `0001` poll the sync queue, advance the watermark only from it | New items were missed whenever the websocket went silent, and `LastIncrementalSync` advanced past them on the next unrelated update, so only a full resync recovered them. Runs `fast_sync` every 10 minutes and commits the watermark only after a fast sync's updates are written. |
+| `0002` share the fast sync enabled check | Refactor from review: one `fast_sync_enabled()` helper for both callers. |
+| `0003` keep the watermark when a writer fails | From review: if any writer in a batch fails, the watermark stays put so the next poll retries those items. |
+
+All three are the commits of [jellyfin/jellyfin-kodi#1261](https://github.com/jellyfin/jellyfin-kodi/pull/1261), rebased on upstream `master`.
 
 ## Versioning
 
@@ -30,10 +34,10 @@ without upstream moving — otherwise Kodi sees the same version and won't updat
 
 ## Updating a patch
 
-Develop on the `kiwinode` branch of the jellyfin-kodi fork (rebased on upstream `master`), then:
+Rebase the PR branch (`fix/library-sync-watermark` on the jellyfin-kodi fork) on upstream `master`, then:
 
 ```sh
-git -C ../jellyfin-kodi format-patch upstream/master -o "$PWD/patches/jellyfin-kodi"
+git -C ../jellyfin-kodi format-patch upstream/master..fix/library-sync-watermark -o "$PWD/patches/jellyfin-kodi"
 ```
 
 Delete the old `.patch` files first, and bump `REVISION`.

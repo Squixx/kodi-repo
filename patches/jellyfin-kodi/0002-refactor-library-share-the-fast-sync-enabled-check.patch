@@ -1,0 +1,46 @@
+From 76fd2073a5459a9a414cc1a75caa1e3fc50a2d24 Mon Sep 17 00:00:00 2001
+From: Martijn van der Meij <Squixx@users.noreply.github.com>
+Date: Thu, 22 Oct 2026 11:29:43 +0200
+Subject: [PATCH 2/3] refactor(library): share the fast sync enabled check
+
+The startup sync and the periodic poll checked the same two settings
+inline. Move the check into fast_sync_enabled() so it lives in one place.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ jellyfin_kodi/library.py | 7 +++++--
+ 1 file changed, 5 insertions(+), 2 deletions(-)
+
+diff --git a/jellyfin_kodi/library.py b/jellyfin_kodi/library.py
+index 62e740c..5e628c7 100644
+--- a/jellyfin_kodi/library.py
++++ b/jellyfin_kodi/library.py
+@@ -433,7 +433,7 @@ class Library(threading.Thread):
+ 
+                 return True
+ 
+-            if settings("SyncInstallRunDone.bool") and settings("kodiCompanion.bool"):
++            if self.fast_sync_enabled():
+                 # None == Unknown
+                 if self.server.jellyfin.check_companion_enabled() is not False:
+ 
+@@ -470,12 +470,15 @@ class Library(threading.Thread):
+ 
+         return False
+ 
++    def fast_sync_enabled(self):
++        return settings("SyncInstallRunDone.bool") and settings("kodiCompanion.bool")
++
+     def periodic_fast_sync(self):
+         """Run fast_sync every FAST_SYNC_INTERVAL seconds while idle."""
+         if time.monotonic() - self.last_fast_sync < FAST_SYNC_INTERVAL:
+             return
+ 
+-        if not (settings("SyncInstallRunDone.bool") and settings("kodiCompanion.bool")):
++        if not self.fast_sync_enabled():
+             return
+ 
+         if self.pending_refresh or self.player.isPlayingVideo():
+-- 
+2.43.0
+
